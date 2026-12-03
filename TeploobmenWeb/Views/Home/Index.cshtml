@@ -1,8 +1,425 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model global::TeploobmenLib.OutputModel
+
+@{
+    ViewData["Title"] = "Расчет теплообмена";
+    var savedName = ViewBag.SavedName as string;
+    var saveName = (ViewBag.SaveName as string) ?? savedName;
+    var saveError = ViewBag.SaveError as string;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="page-heading">
+    <div>
+        <div class="eyebrow">Практическая работа · вариант 14</div>
+        <h1>Теплообмен в плотном продуваемом слое</h1>
+        <p class="page-subtitle">
+            Расчет противоточного движения кусковых материалов и газов:
+            температуры потоков и их разность по высоте слоя.
+        </p>
+    </div>
+    <a asp-action="List" class="btn btn-outline-secondary btn-sm px-3">
+        Сохраненные варианты
+    </a>
 </div>
+
+<div class="row g-4">
+    <div class="col-xl-4">
+        <div class="card form-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Исходные данные</span>
+                <span class="badge rounded-pill text-bg-light">вариант 14</span>
+            </div>
+            <div class="card-body">
+                <form asp-action="Index" method="post" id="calcForm">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+
+                    <div class="form-section-title">Слой</div>
+                    <div class="mb-3">
+                        <label asp-for="Input.H0" class="form-label"></label>
+                        <input asp-for="Input.H0" class="form-control" step="any" inputmode="decimal" />
+                        <span asp-validation-for="Input.H0" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Input.D" class="form-label"></label>
+                        <input asp-for="Input.D" class="form-control" step="any" inputmode="decimal" />
+                        <span asp-validation-for="Input.D" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-section-title">Материал</div>
+                    <div class="mb-3">
+                        <label asp-for="Input.TMaterialIn" class="form-label"></label>
+                        <input asp-for="Input.TMaterialIn" class="form-control" step="any" inputmode="decimal" />
+                        <span asp-validation-for="Input.TMaterialIn" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Input.Gm" class="form-label"></label>
+                        <input asp-for="Input.Gm" class="form-control" step="any" inputmode="decimal" />
+                        <span asp-validation-for="Input.Gm" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Input.Cm" class="form-label"></label>
+                        <input asp-for="Input.Cm" class="form-control" step="any" inputmode="decimal" />
+                        <span asp-validation-for="Input.Cm" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-section-title">Газ</div>
+                    <div class="mb-3">
+                        <label asp-for="Input.TGasIn" class="form-label"></label>
+                        <input asp-for="Input.TGasIn" class="form-control" step="any" inputmode="decimal" />
+                        <span asp-validation-for="Input.TGasIn" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Input.Wg" class="form-label"></label>
+                        <input asp-for="Input.Wg" class="form-control" step="any" inputmode="decimal" />
+                        <span asp-validation-for="Input.Wg" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Input.Cg" class="form-label"></label>
+                        <input asp-for="Input.Cg" class="form-control" step="any" inputmode="decimal" />
+                        <span asp-validation-for="Input.Cg" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-section-title">Теплообмен</div>
+                    <div class="mb-4">
+                        <label asp-for="Input.AlphaV" class="form-label"></label>
+                        <input asp-for="Input.AlphaV" class="form-control" step="any" inputmode="decimal" />
+                        <span asp-validation-for="Input.AlphaV" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1">Рассчитать</button>
+                        <button type="reset" class="btn btn-outline-secondary">Очистить</button>
+                    </div>
+                    <p class="form-hint mt-3 mb-0">
+                        Дробная часть отделяется точкой. По умолчанию подставлены данные варианта 14.
+                    </p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-8">
+        @if (!Model.HasResult)
+        {
+            <div class="card placeholder-card h-100">
+                <div class="card-body d-flex flex-column justify-content-center align-items-center text-center">
+                    <div class="process-scheme mb-4">
+                        <div class="scheme-side scheme-material">
+                            <span class="scheme-arrow">↓</span>
+                            <span>материал</span>
+                        </div>
+                        <div class="scheme-layer">
+                            <span class="scheme-layer-title">Плотный слой</span>
+                            <span class="scheme-layer-note">H₀, D, ε</span>
+                        </div>
+                        <div class="scheme-side scheme-gas">
+                            <span>газ</span>
+                            <span class="scheme-arrow">↑</span>
+                        </div>
+                    </div>
+                    <h2 class="h4 mb-2">Введите исходные данные и нажмите «Рассчитать»</h2>
+                    <p class="text-muted mb-4">
+                        Приложение построит таблицу температур по высоте слоя,
+                        два графика и позволит сохранить вариант расчета.
+                    </p>
+                    <div class="placeholder-features">
+                        <span>таблица по высоте</span>
+                        <span>графики t<sub>м</sub>, t<sub>г</sub> и Δt</span>
+                        <span>сохранение в SQLite</span>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="d-flex justify-content-between align-items-end mb-3">
+                <div>
+                    <div class="eyebrow">Результаты расчета</div>
+                    <h2 class="h4 mb-0">Температурное поле слоя</h2>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(savedName))
+                {
+                    <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle">
+                        Загружен: @savedName
+                    </span>
+                }
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-4">
+                    <div class="card summary-card h-100">
+                        <div class="card-body">
+                            <div class="summary-label">Материал на выходе</div>
+                            <div class="summary-value">@Num.F(Model.MaterialOut) <span>°C</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="card summary-card h-100">
+                        <div class="card-body">
+                            <div class="summary-label">Газ на выходе</div>
+                            <div class="summary-value">@Num.F(Model.GasOut) <span>°C</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="card summary-card h-100">
+                        <div class="card-body">
+                            <div class="summary-label">Тепловой поток</div>
+                            <div class="summary-value">@Num.F(Model.HeatFluxKw, "0") <span>кВт</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="card summary-card h-100">
+                        <div class="card-body">
+                            <div class="summary-label">Отношение m</div>
+                            <div class="summary-value">@Num.F(Model.M, "0.000")</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="card summary-card h-100">
+                        <div class="card-body">
+                            <div class="summary-label">Относительная высота Y₀</div>
+                            <div class="summary-value">@Num.F(Model.Y0, "0.00")</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="card summary-card h-100">
+                        <div class="card-body">
+                            <div class="summary-label">Объемный коэффициент αV</div>
+                            <div class="summary-value">@Num.F(Model.Input.AlphaV, "0") <span>Вт/(м³·К)</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Note))
+            {
+                <div class="alert alert-info py-2 small" role="alert">@Model.Note</div>
+            }
+
+            <div class="card chart-card mb-4">
+                <div class="card-header">Таблица температур по высоте слоя</div>
+                <div class="card-body p-0">
+                    <div class="table-responsive result-table-wrap">
+                        <table class="table table-sm table-bordered align-middle result-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="param-col">Параметр</th>
+                                    @for (int i = 0; i < Model.Heights.Count; i++)
+                                    {
+                                        <th>@(i + 1)</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <th>Высота, м</th>
+                                    @foreach (var height in Model.Heights)
+                                    {
+                                        <td>@Num.F(height, "0.00")</td>
+                                    }
+                                </tr>
+                                <tr>
+                                    <th>Температура газа, °C</th>
+                                    @foreach (var value in Model.TGas)
+                                    {
+                                        <td>@Num.F(value)</td>
+                                    }
+                                </tr>
+                                <tr>
+                                    <th>Температура материала, °C</th>
+                                    @foreach (var value in Model.TMaterial)
+                                    {
+                                        <td>@Num.F(value)</td>
+                                    }
+                                </tr>
+                                <tr>
+                                    <th>Разность t<sub>м</sub> − t<sub>г</sub>, °C</th>
+                                    @foreach (var value in Model.DeltaT)
+                                    {
+                                        <td class="@(value < 0 ? "text-danger" : "")">@Num.F(value)</td>
+                                    }
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="card chart-card h-100">
+                        <div class="card-header">Температуры материала и газа</div>
+                        <div class="card-body">
+                            <div class="chart-box">
+                                <canvas id="temperatureChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card chart-card h-100">
+                        <div class="card-header">Разность температур</div>
+                        <div class="card-body">
+                            <div class="chart-box">
+                                <canvas id="deltaChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card save-card mt-4">
+                <div class="card-body">
+                    <div class="d-flex flex-column flex-md-row justify-content-between gap-2 mb-3">
+                        <div>
+                            <h3 class="h6 mb-1">Сохранить вариант расчета</h3>
+                            <p class="text-muted small mb-0">
+                                Исходные данные и результаты будут сохранены в локальной базе SQLite.
+                            </p>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(saveError))
+                    {
+                        <div class="alert alert-danger py-2 small" role="alert">@saveError</div>
+                    }
+
+                    <form asp-action="Save" method="post" class="row g-2 align-items-end">
+                        @Html.HiddenFor(m => m.Input.H0)
+                        @Html.HiddenFor(m => m.Input.TMaterialIn)
+                        @Html.HiddenFor(m => m.Input.TGasIn)
+                        @Html.HiddenFor(m => m.Input.Wg)
+                        @Html.HiddenFor(m => m.Input.Cg)
+                        @Html.HiddenFor(m => m.Input.Gm)
+                        @Html.HiddenFor(m => m.Input.Cm)
+                        @Html.HiddenFor(m => m.Input.AlphaV)
+                        @Html.HiddenFor(m => m.Input.D)
+
+                        <div class="col-md-8">
+                            <label for="name" class="form-label">Название варианта</label>
+                            <input type="text" name="name" id="name" class="form-control"
+                                   maxlength="120" required value="@saveName"
+                                   placeholder="Например: Вариант 14 — базовый расчет" />
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-success w-100">Сохранить</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    @if (Model.HasResult)
+    {
+        <script src="~/lib/chart.js/chart.umd.min.js"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const heights = @Html.Raw(Json.Serialize(Model.Heights));
+                const materialData = @Html.Raw(Json.Serialize(Model.TMaterial));
+                const gasData = @Html.Raw(Json.Serialize(Model.TGas));
+                const deltaData = @Html.Raw(Json.Serialize(Model.DeltaT));
+                const labels = heights.map(function (value) {
+                    return value.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+                });
+
+                const gridColor = 'rgba(15, 76, 92, 0.07)';
+                const commonOptions = {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    const suffix = context.chart.canvas.id === 'deltaChart' ? ' °C' : ' °C';
+                                    return context.dataset.label + ': ' +
+                                        context.parsed.y.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + suffix;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Высота слоя, м' },
+                            grid: { color: gridColor }
+                        },
+                        y: {
+                            grid: { color: gridColor }
+                        }
+                    }
+                };
+
+                new Chart(document.getElementById('temperatureChart'), {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Температура материала',
+                                data: materialData,
+                                borderColor: 'rgb(227, 100, 20)',
+                                backgroundColor: 'rgba(227, 100, 20, 0.12)',
+                                borderWidth: 2.5,
+                                tension: 0.3,
+                                pointRadius: 3
+                            },
+                            {
+                                label: 'Температура газа',
+                                data: gasData,
+                                borderColor: 'rgb(15, 76, 92)',
+                                backgroundColor: 'rgba(15, 76, 92, 0.12)',
+                                borderWidth: 2.5,
+                                tension: 0.3,
+                                pointRadius: 3
+                            }
+                        ]
+                    },
+                    options: Object.assign({}, commonOptions, {
+                        scales: {
+                            x: commonOptions.scales.x,
+                            y: Object.assign({}, commonOptions.scales.y, {
+                                title: { display: true, text: 'Температура, °C' }
+                            })
+                        }
+                    })
+                });
+
+                new Chart(document.getElementById('deltaChart'), {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'tм − tг',
+                                data: deltaData,
+                                borderColor: 'rgb(106, 76, 147)',
+                                backgroundColor: 'rgba(106, 76, 147, 0.12)',
+                                borderWidth: 2.5,
+                                tension: 0.3,
+                                pointRadius: 3,
+                                fill: true
+                            }
+                        ]
+                    },
+                    options: Object.assign({}, commonOptions, {
+                        scales: {
+                            x: commonOptions.scales.x,
+                            y: Object.assign({}, commonOptions.scales.y, {
+                                title: { display: true, text: 'Разность температур, °C' }
+                            })
+                        }
+                    })
+                });
+            });
+        </script>
+    }
+}
