@@ -1,0 +1,85 @@
+﻿@model List<InputData>
+
+@{
+    ViewData["Title"] = "Сохраненные варианты";
+}
+
+<div class="page-heading">
+    <div>
+        <div class="eyebrow">База расчетов</div>
+        <h1>Сохраненные варианты</h1>
+        <p class="page-subtitle">
+            Варианты хранятся в локальной базе SQLite. Откройте нужный расчет,
+            чтобы вернуться к исходным данным и результатам.
+        </p>
+    </div>
+    <a asp-action="Index" class="btn btn-primary px-3">Новый расчет</a>
+</div>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @message
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
+    </div>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="card placeholder-card">
+        <div class="card-body text-center py-5">
+            <div class="empty-icon">0</div>
+            <h2 class="h5 mt-3">Пока нет сохраненных вариантов</h2>
+            <p class="text-muted mb-4">
+                Выполните расчет и сохраните его — вариант появится в этом списке.
+            </p>
+            <a asp-action="Index" class="btn btn-primary">Перейти к расчету</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card chart-card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle saved-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Название</th>
+                            <th>Дата</th>
+                            <th>H₀, м</th>
+                            <th>t<sub>м</sub> вых, °C</th>
+                            <th>t<sub>г</sub> вых, °C</th>
+                            <th>Q, кВт</th>
+                            <th class="text-end">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="text-muted">@item.Id</td>
+                                <td><span class="fw-semibold">@item.Name</span></td>
+                                <td class="text-muted small">@item.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>@Num.F(item.H0, "0.0")</td>
+                                <td>@Num.F(item.MaterialOut)</td>
+                                <td>@Num.F(item.GasOut)</td>
+                                <td>@Num.F(item.HeatFluxKw, "0")</td>
+                                <td class="text-end">
+                                    <a asp-action="Index" asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-primary">Открыть</a>
+                                    <form asp-action="Remove" method="post" class="d-inline"
+                                          onsubmit="return confirm('Удалить вариант «@item.Name»?');">
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
