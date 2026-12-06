@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- .NET 8 SDK не поддерживает SHA-256 git-репозитории при чтении source control info. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+</Project>
