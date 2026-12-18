@@ -73,7 +73,7 @@ public class HomeController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Save([Bind(Prefix = "Input")] InputModel input, string name)
+    public IActionResult Save([Bind(Prefix = "Input")] InputModel input, string? name)
     {
         if (!ModelState.IsValid)
         {
